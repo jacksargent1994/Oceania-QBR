@@ -1,0 +1,679 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Genetec QBR Scorecard — Territory Business Review</title>
+<link href="https://fonts.googleapis.com/css2?family=Nunito+Sans:wght@300;400;600;700;800&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+  :root {
+    --primary:    #005197;
+    --primary-dk: #003d73;
+    --primary-lt: #0066be;
+    --primary-xs: #e6f0f9;
+    --bg:         #f0f4f8;
+    --surface:    #ffffff;
+    --surface2:   #f7fafd;
+    --border:     #d0dde9;
+    --border-lt:  #e4edf5;
+    --text:       #0d1f33;
+    --muted:      #6b8299;
+    --accent:     #005197;
+    --accent2:    #0098c8;
+    --green:      #00a878;
+    --green-lt:   #e6f7f3;
+    --red:        #e8323c;
+    --red-lt:     #fdeaea;
+    --white:      #ffffff;
+    --shadow:     0 2px 12px rgba(0,81,151,0.10);
+    --shadow-lg:  0 8px 32px rgba(0,81,151,0.14);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Nunito Sans', 'Trebuchet MS', Arial, sans-serif;
+    font-size: 14px;
+    min-height: 100vh;
+  }
+
+  /* ── HEADER ── */
+  header {
+    background: var(--primary);
+    padding: 0 32px;
+    display: flex;
+    align-items: center;
+    gap: 18px;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    height: 68px;
+    box-shadow: 0 2px 16px rgba(0,81,151,0.25);
+  }
+  .logo-wrap {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex-shrink: 0;
+  }
+  .logo-badge {
+    width: 40px; height: 40px;
+    background: var(--white);
+    border-radius: 8px;
+    display: grid; place-items: center;
+    font-family: 'Nunito Sans', sans-serif;
+    font-size: 18px;
+    font-weight: 800;
+    color: var(--primary);
+    flex-shrink: 0;
+    letter-spacing: -1px;
+  }
+  .logo-divider {
+    width: 1px; height: 32px;
+    background: rgba(255,255,255,0.25);
+  }
+  header h1 {
+    font-size: 17px;
+    font-weight: 700;
+    color: var(--white);
+    letter-spacing: -0.2px;
+  }
+  header p { color: rgba(255,255,255,0.6); font-size: 12px; margin-top: 1px; }
+  .header-right { margin-left: auto; display: flex; gap: 10px; align-items: center; }
+  .sync-wrap { display: flex; align-items: center; gap: 7px; background: rgba(255,255,255,0.1); border-radius: 20px; padding: 5px 12px; }
+  .sync-dot { width: 7px; height: 7px; border-radius: 50%; background: rgba(255,255,255,0.4); transition: background 0.3s; }
+  .sync-dot.live { background: #4ade80; box-shadow: 0 0 6px #4ade80; }
+  .sync-dot.saving { background: #fbbf24; }
+  .sync-label { font-size: 11px; color: rgba(255,255,255,0.75); font-weight: 600; }
+  .pill {
+    background: rgba(255,255,255,0.15);
+    border-radius: 20px;
+    padding: 5px 12px;
+    font-size: 11px;
+    color: rgba(255,255,255,0.85);
+    font-weight: 600;
+    letter-spacing: 0.3px;
+  }
+  .btn-white {
+    background: var(--white);
+    color: var(--primary);
+    border: none;
+    border-radius: 8px;
+    padding: 8px 16px;
+    font-family: 'Nunito Sans', sans-serif;
+    font-weight: 700;
+    font-size: 12px;
+    cursor: pointer;
+    transition: all 0.15s;
+    letter-spacing: 0.2px;
+  }
+  .btn-white:hover { background: var(--primary-xs); }
+
+  /* ── JUDGE BAR ── */
+  .judge-bar {
+    background: var(--white);
+    border-bottom: 2px solid var(--border-lt);
+    padding: 12px 32px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+    box-shadow: var(--shadow);
+  }
+  .judge-bar label {
+    color: var(--muted);
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    font-weight: 700;
+    margin-right: 4px;
+  }
+  .judge-btn {
+    background: var(--surface2);
+    border: 1.5px solid var(--border);
+    border-radius: 8px;
+    color: var(--muted);
+    padding: 7px 20px;
+    font-size: 13px;
+    font-family: 'Nunito Sans', sans-serif;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+  .judge-btn:hover { border-color: var(--primary); color: var(--primary); background: var(--primary-xs); }
+  .judge-btn.active {
+    background: var(--primary);
+    border-color: var(--primary);
+    color: var(--white);
+    box-shadow: 0 2px 8px rgba(0,81,151,0.3);
+  }
+
+  /* ── MAIN ── */
+  main { padding: 28px 32px; max-width: 1400px; }
+
+  /* ── TEAM TABS ── */
+  .team-tabs { display: flex; gap: 10px; margin-bottom: 24px; flex-wrap: wrap; }
+  .team-tab {
+    background: var(--white);
+    border: 2px solid var(--border);
+    border-radius: 12px;
+    padding: 12px 20px;
+    cursor: pointer;
+    transition: all 0.15s;
+    min-width: 175px;
+    box-shadow: var(--shadow);
+  }
+  .team-tab:hover { border-color: var(--primary-lt); box-shadow: var(--shadow-lg); }
+  .team-tab.active {
+    border-color: var(--primary);
+    background: var(--primary);
+    box-shadow: 0 4px 16px rgba(0,81,151,0.3);
+  }
+  .team-tab .tname { font-weight: 700; font-size: 13px; color: var(--text); }
+  .team-tab.active .tname { color: var(--white); }
+  .team-tab .tscore { font-size: 26px; font-weight: 800; color: var(--primary); margin-top: 3px; line-height: 1; }
+  .team-tab.active .tscore { color: var(--white); }
+  .team-tab .tscore span { font-size: 11px; color: var(--muted); font-weight: 600; }
+  .team-tab.active .tscore span { color: rgba(255,255,255,0.65); }
+
+  /* ── TOTALS BAR ── */
+  .totals-bar {
+    background: var(--white);
+    border: 2px solid var(--border-lt);
+    border-left: 5px solid var(--primary);
+    border-radius: 12px;
+    padding: 20px 24px;
+    margin-bottom: 22px;
+    display: flex;
+    align-items: center;
+    gap: 28px;
+    flex-wrap: wrap;
+    box-shadow: var(--shadow);
+  }
+  .total-score-big { font-size: 52px; font-weight: 800; color: var(--primary); line-height: 1; }
+  .total-score-big span { font-size: 16px; color: var(--muted); font-weight: 600; }
+  .total-label { font-size: 12px; color: var(--muted); margin-top: 3px; font-weight: 600; }
+  .total-progress { flex: 1; min-width: 180px; }
+  .total-progress-label { display: flex; justify-content: space-between; font-size: 11px; color: var(--muted); margin-bottom: 7px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px; }
+  .total-progress-bg { height: 10px; background: var(--border-lt); border-radius: 5px; overflow: hidden; }
+  .total-progress-fill { height: 100%; background: linear-gradient(90deg, var(--primary), var(--accent2)); border-radius: 5px; transition: width 0.3s; }
+  .grade-badge {
+    background: var(--primary-xs);
+    border: 2px solid var(--primary);
+    border-radius: 12px;
+    padding: 12px 20px;
+    text-align: center;
+  }
+  .grade-letter { font-size: 38px; font-weight: 800; color: var(--primary); line-height: 1; }
+  .grade-sub { font-size: 10px; color: var(--muted); margin-top: 2px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px; }
+
+  /* ── SCORECARD GRID ── */
+  .scorecard-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(330px, 1fr)); gap: 16px; }
+  .category-card {
+    background: var(--white);
+    border: 1.5px solid var(--border-lt);
+    border-radius: 12px;
+    padding: 20px;
+    box-shadow: var(--shadow);
+    transition: box-shadow 0.15s;
+  }
+  .category-card:hover { box-shadow: var(--shadow-lg); }
+  .cat-header { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 14px; }
+  .cat-title { font-size: 13px; font-weight: 700; color: var(--text); line-height: 1.4; max-width: 215px; }
+  .cat-weight {
+    background: var(--primary);
+    color: var(--white);
+    border-radius: 6px;
+    padding: 3px 9px;
+    font-size: 11px;
+    font-weight: 700;
+    flex-shrink: 0;
+  }
+  .score-bar-bg { height: 5px; background: var(--border-lt); border-radius: 3px; overflow: hidden; margin-bottom: 12px; }
+  .score-bar-fill { height: 100%; background: linear-gradient(90deg, var(--primary), var(--accent2)); border-radius: 3px; transition: width 0.2s; }
+  .score-row { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; }
+  .score-label { font-size: 11px; color: var(--muted); width: 26px; text-align: right; flex-shrink: 0; font-weight: 700; }
+  input[type=range] {
+    -webkit-appearance: none; flex: 1; height: 5px; border-radius: 3px;
+    background: var(--border-lt); outline: none; cursor: pointer;
+  }
+  input[type=range]::-webkit-slider-thumb {
+    -webkit-appearance: none; width: 20px; height: 20px; border-radius: 50%;
+    background: var(--primary); cursor: pointer; border: 3px solid var(--white);
+    box-shadow: 0 2px 6px rgba(0,81,151,0.35); transition: transform 0.1s;
+  }
+  input[type=range]::-webkit-slider-thumb:hover { transform: scale(1.15); }
+  .score-value { font-size: 26px; font-weight: 800; color: var(--primary); width: 38px; text-align: center; flex-shrink: 0; }
+  .cat-notes-label { font-size: 11px; color: var(--muted); margin-bottom: 5px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px; }
+  textarea {
+    width: 100%; background: var(--surface2); border: 1.5px solid var(--border-lt);
+    border-radius: 8px; color: var(--text); font-family: 'Nunito Sans', sans-serif;
+    font-size: 12px; padding: 9px 11px; resize: vertical; min-height: 60px; line-height: 1.5;
+  }
+  textarea::placeholder { color: var(--muted); }
+  textarea:focus { outline: none; border-color: var(--primary); background: var(--white); }
+
+  /* ── LEADERBOARD ── */
+  .section-title {
+    font-size: 18px; font-weight: 800; margin-bottom: 14px; margin-top: 32px;
+    color: var(--primary); letter-spacing: -0.3px;
+    display: flex; align-items: center; gap: 10px;
+  }
+  .section-title::after {
+    content: ''; flex: 1; height: 2px; background: var(--border-lt); border-radius: 1px;
+  }
+  .leaderboard { background: var(--white); border: 1.5px solid var(--border-lt); border-radius: 14px; overflow: hidden; box-shadow: var(--shadow); }
+  .lb-row {
+    display: grid;
+    grid-template-columns: 44px 1fr repeat(4, 68px) 90px 60px;
+    gap: 8px; padding: 13px 20px; border-bottom: 1px solid var(--border-lt); align-items: center;
+    transition: background 0.1s;
+  }
+  .lb-row:last-child { border-bottom: none; }
+  .lb-row:hover { background: var(--primary-xs); }
+  .lb-row.header {
+    background: var(--primary);
+    font-size: 10px; text-transform: uppercase; letter-spacing: 0.8px;
+    color: rgba(255,255,255,0.75); font-weight: 700;
+  }
+  .lb-row.header:hover { background: var(--primary); }
+  .lb-rank { font-size: 20px; text-align: center; }
+  .lb-team { font-weight: 700; font-size: 13px; color: var(--text); }
+  .lb-judge-score { font-size: 14px; text-align: center; color: var(--accent2); font-weight: 700; }
+  .lb-avg { font-size: 22px; font-weight: 800; color: var(--primary); text-align: center; }
+  .lb-pct { font-size: 12px; color: var(--muted); text-align: center; font-weight: 600; }
+
+  /* ── BUTTONS ── */
+  .submit-row { display: flex; gap: 10px; margin-top: 24px; flex-wrap: wrap; align-items: center; }
+  .btn-primary {
+    background: var(--primary); color: var(--white); border: none; border-radius: 9px;
+    padding: 11px 24px; font-family: 'Nunito Sans', sans-serif; font-weight: 700;
+    font-size: 13px; cursor: pointer; transition: all 0.15s;
+    box-shadow: 0 2px 8px rgba(0,81,151,0.3); letter-spacing: 0.2px;
+  }
+  .btn-primary:hover { background: var(--primary-dk); box-shadow: 0 4px 14px rgba(0,81,151,0.4); }
+  .btn-secondary {
+    background: var(--white); color: var(--muted); border: 1.5px solid var(--border);
+    border-radius: 9px; padding: 11px 18px; font-family: 'Nunito Sans', sans-serif;
+    font-size: 13px; font-weight: 600; cursor: pointer; transition: all 0.15s;
+  }
+  .btn-secondary:hover { color: var(--primary); border-color: var(--primary); }
+
+  /* ── RESULTS ── */
+  #results-section { display: none; margin-top: 28px; }
+  #results-section.show { display: block; }
+  .results-table {
+    width: 100%; border-collapse: collapse; background: var(--white);
+    border-radius: 12px; overflow: hidden; box-shadow: var(--shadow);
+  }
+  .results-table th {
+    background: var(--primary); padding: 10px 12px; text-align: center;
+    font-size: 10px; text-transform: uppercase; color: rgba(255,255,255,0.8);
+    font-weight: 700; letter-spacing: 0.5px;
+  }
+  .results-table th:first-child { text-align: left; }
+  .results-table td { padding: 11px 12px; border-top: 1px solid var(--border-lt); font-size: 13px; text-align: center; }
+  .results-table td:first-child { text-align: left; font-weight: 700; }
+  .results-table tr:hover td { background: var(--primary-xs); }
+
+  /* ── LOADING / TOAST ── */
+  .loading-overlay {
+    position: fixed; inset: 0; background: rgba(0,81,151,0.92);
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    z-index: 999; gap: 18px;
+  }
+  .loading-overlay.hidden { display: none; }
+  .spinner { width: 44px; height: 44px; border: 3px solid rgba(255,255,255,0.2); border-top-color: var(--white); border-radius: 50%; animation: spin 0.8s linear infinite; }
+  .loading-text { color: rgba(255,255,255,0.8); font-size: 14px; font-weight: 600; }
+  .loading-logo { font-size: 28px; font-weight: 800; color: var(--white); letter-spacing: -1px; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  .toast {
+    position: fixed; bottom: 24px; right: 24px; background: var(--green);
+    color: var(--white); border-radius: 10px; padding: 12px 20px;
+    font-weight: 700; font-size: 13px; opacity: 0; transform: translateY(10px);
+    transition: all 0.3s; pointer-events: none; z-index: 200;
+    box-shadow: 0 4px 16px rgba(0,168,120,0.4);
+  }
+  .toast.show { opacity: 1; transform: translateY(0); }
+  .toast.error { background: var(--red); box-shadow: 0 4px 16px rgba(232,50,60,0.4); }
+
+  /* ── GENETEC WATERMARK ── */
+  .genetec-bar {
+    background: var(--primary-dk);
+    padding: 8px 32px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .genetec-name {
+    font-size: 13px;
+    font-weight: 800;
+    color: var(--white);
+    letter-spacing: 0.5px;
+  }
+  .genetec-sub {
+    font-size: 11px;
+    color: rgba(255,255,255,0.5);
+  }
+
+  @media (max-width: 700px) {
+    main { padding: 14px; } header, .judge-bar { padding: 12px 14px; }
+    header h1 { font-size: 15px; } .pill { display: none; }
+    .lb-row { grid-template-columns: 36px 1fr 70px 70px; }
+    .lb-judge-score:nth-child(n+5), .lb-pct { display: none; }
+  }
+</style>
+</head>
+<body>
+
+<div class="loading-overlay" id="loading">
+  <div class="loading-logo">Genetec</div>
+  <div class="spinner"></div>
+  <div class="loading-text">Loading QBR Scorecard...</div>
+</div>
+<div class="toast" id="toast"></div>
+
+<!-- Genetec top bar -->
+<div class="genetec-bar">
+  <span class="genetec-name">Genetec</span>
+  <span class="genetec-sub">/ Territory QBR 2026</span>
+</div>
+
+<header>
+  <div class="logo-wrap">
+    <div class="logo-badge">QBR</div>
+    <div class="logo-divider"></div>
+    <div>
+      <h1>Territory Business Review</h1>
+      <p>Live Judging Panel — ANZ Sales</p>
+    </div>
+  </div>
+  <div class="header-right">
+    <div class="sync-wrap">
+      <div class="sync-dot" id="sync-dot"></div>
+      <span class="sync-label" id="sync-label">Connecting</span>
+    </div>
+    <div class="pill">4 Teams</div>
+    <div class="pill">100 pts</div>
+    <button class="btn-white" onclick="toggleResults()">View Results</button>
+  </div>
+</header>
+
+<div class="judge-bar">
+  <label>Judging as:</label>
+  <button class="judge-btn active" onclick="setJudge(this,'George')">George</button>
+  <button class="judge-btn" onclick="setJudge(this,'Will')">Will</button>
+  <button class="judge-btn" onclick="setJudge(this,'DJ')">DJ</button>
+  <button class="judge-btn" onclick="setJudge(this,'Jack')">Jack</button>
+</div>
+
+<main>
+  <div class="team-tabs" id="team-tabs"></div>
+
+  <div class="totals-bar">
+    <div>
+      <div class="total-score-big" id="total-display">0 <span>/ 100</span></div>
+      <div class="total-label" id="team-name-display">Select a team to score</div>
+    </div>
+    <div class="total-progress">
+      <div class="total-progress-label"><span>Score Progress</span><span id="total-pct">0%</span></div>
+      <div class="total-progress-bg"><div class="total-progress-fill" id="total-bar" style="width:0%"></div></div>
+    </div>
+    <div class="grade-badge">
+      <div class="grade-letter" id="grade-letter">—</div>
+      <div class="grade-sub">Grade</div>
+    </div>
+  </div>
+
+  <div class="scorecard-grid" id="scorecard-grid"></div>
+
+  <div class="submit-row">
+    <button class="btn-primary" onclick="saveAll()">💾 Save All Scores</button>
+    <button class="btn-secondary" onclick="resetTeam()">Reset This Team</button>
+  </div>
+
+  <div class="section-title">Live Leaderboard</div>
+  <div class="leaderboard" id="leaderboard"></div>
+
+  <div id="results-section">
+    <div class="section-title">Full Results Breakdown</div>
+    <div id="results-content"></div>
+  </div>
+</main>
+
+<script>
+const SUPABASE_URL = 'https://hyndqdqrzmqcplkzcela.supabase.co';
+const SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imh5bmRxZHFyem1xY3Bsa3pjZWxhIiwicm9sZSI6ImFub24iLCJpYXQiOjE3Nzg0Njc2MzYsImV4cCI6MjA5NDA0MzYzNn0.S3uepHgRxoRdnPuL5XfAU3AdzEf2_uLYgxelMDNDE4M';
+const db = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+const JUDGES = ['George','Will','DJ','Jack'];
+const TEAMS = [
+  {id:'nz',  name:'New Zealand'},
+  {id:'nsw', name:'NSW & ACT'},
+  {id:'vic', name:'VIC / TAS / SA / WA'},
+  {id:'qld', name:'Queensland & NT'},
+];
+const CATEGORIES = [
+  {id:'c1', title:'Territory Strategy & Market Understanding', max:20},
+  {id:'c2', title:'Pipeline Quality & Forecast Credibility',   max:20},
+  {id:'c3', title:'Team Alignment & Collaboration',           max:15},
+  {id:'c4', title:'Strategic Opportunity Management',         max:15},
+  {id:'c5', title:'Technical & Solution Positioning',         max:10},
+  {id:'c6', title:'Executive Presence & Delivery',            max:10},
+  {id:'c7', title:'Data, Metrics & Accountability',           max:10},
+];
+
+let currentJudge = 'George';
+let currentTeam  = 'nz';
+let allScores    = {};
+let saveTimer    = null;
+
+const getScore = (j,t,c) => allScores[j]?.[t]?.[c]?.score ?? 0;
+const getNotes = (j,t,c) => allScores[j]?.[t]?.[c]?.notes ?? '';
+function setLocal(j,t,c,field,val) {
+  if(!allScores[j]) allScores[j]={};
+  if(!allScores[j][t]) allScores[j][t]={};
+  if(!allScores[j][t][c]) allScores[j][t][c]={score:0,notes:''};
+  allScores[j][t][c][field]=val;
+}
+const teamTotal = (j,t) => CATEGORIES.reduce((s,c)=>s+getScore(j,t,c.id),0);
+function avgTeamTotal(t) {
+  const js = JUDGES.filter(j=>CATEGORIES.some(c=>getScore(j,t,c.id)>0));
+  if(!js.length) return 0;
+  return Math.round(js.reduce((s,j)=>s+teamTotal(j,t),0)/js.length);
+}
+function grade(n) {
+  if(n>=90) return {l:'A+',c:'#00a878'}; if(n>=80) return {l:'A',c:'#00a878'};
+  if(n>=70) return {l:'B',c:'#005197'};  if(n>=60) return {l:'C',c:'#f59e0b'};
+  if(n>=50) return {l:'D',c:'#f97316'};  return {l:'F',c:'#e8323c'};
+}
+
+function showToast(msg, isError=false) {
+  const t=document.getElementById('toast');
+  t.textContent=msg;
+  t.className='toast'+(isError?' error':'')+' show';
+  setTimeout(()=>t.classList.remove('show'),2500);
+}
+function setSyncStatus(s) {
+  const dot=document.getElementById('sync-dot'), lbl=document.getElementById('sync-label');
+  if(s==='live')    {dot.className='sync-dot live';  lbl.textContent='Live';}
+  if(s==='saving')  {dot.className='sync-dot saving';lbl.textContent='Saving...';}
+  if(s==='offline') {dot.className='sync-dot';       lbl.textContent='Offline';}
+}
+
+async function loadAllScores() {
+  const {data,error}=await db.from('qbr_scores').select('*');
+  if(error){console.error(error);return;}
+  allScores={};
+  data.forEach(r=>{
+    if(!allScores[r.judge]) allScores[r.judge]={};
+    if(!allScores[r.judge][r.team]) allScores[r.judge][r.team]={};
+    allScores[r.judge][r.team][r.category]={score:r.score||0,notes:r.notes||''};
+  });
+}
+
+async function upsertScore(judge,team,category,score,notes) {
+  const {error}=await db.from('qbr_scores').upsert(
+    {judge,team,category,score,notes,updated_at:new Date().toISOString()},
+    {onConflict:'judge,team,category'}
+  );
+  if(error){setSyncStatus('offline');showToast('Save failed',true);}
+  else setSyncStatus('live');
+}
+
+function scheduleSave(judge,team,catId) {
+  if(saveTimer) clearTimeout(saveTimer);
+  setSyncStatus('saving');
+  saveTimer=setTimeout(()=>upsertScore(judge,team,catId,getScore(judge,team,catId),getNotes(judge,team,catId)),800);
+}
+
+async function saveAll() {
+  setSyncStatus('saving');
+  const rows=[];
+  for(const j of JUDGES) for(const t of TEAMS) for(const c of CATEGORIES)
+    rows.push({judge:j,team:t.id,category:c.id,score:getScore(j,t.id,c.id),notes:getNotes(j,t.id,c.id),updated_at:new Date().toISOString()});
+  const {error}=await db.from('qbr_scores').upsert(rows,{onConflict:'judge,team,category'});
+  if(error){showToast('Save failed ✗',true);setSyncStatus('offline');}
+  else{showToast('All scores saved ✓');setSyncStatus('live');}
+}
+
+async function resetTeam() {
+  if(!confirm(`Reset your scores for ${TEAMS.find(t=>t.id===currentTeam).name}?`)) return;
+  for(const c of CATEGORIES) setLocal(currentJudge,currentTeam,c.id,'score',0);
+  buildScorecard();buildTabs();buildLeaderboard();await saveAll();
+}
+
+function buildTabs() {
+  document.getElementById('team-tabs').innerHTML=TEAMS.map(t=>`
+    <div class="team-tab ${t.id===currentTeam?'active':''}" onclick="switchTeam('${t.id}')">
+      <div class="tname">${t.name}</div>
+      <div class="tscore">${avgTeamTotal(t.id)||'—'} <span>/ 100</span></div>
+    </div>`).join('');
+}
+
+function buildScorecard() {
+  document.getElementById('scorecard-grid').innerHTML=CATEGORIES.map(cat=>{
+    const v=getScore(currentJudge,currentTeam,cat.id);
+    const n=getNotes(currentJudge,currentTeam,cat.id);
+    return `
+      <div class="category-card">
+        <div class="cat-header">
+          <div class="cat-title">${cat.title}</div>
+          <div class="cat-weight">/ ${cat.max} pts</div>
+        </div>
+        <div class="score-bar-bg"><div class="score-bar-fill" id="bar-${cat.id}" style="width:${(v/cat.max*100)}%"></div></div>
+        <div class="score-row">
+          <span class="score-label">0</span>
+          <input type="range" min="0" max="${cat.max}" value="${v}" step="1" oninput="onSlider(this,'${cat.id}',${cat.max})">
+          <span class="score-label">${cat.max}</span>
+          <div class="score-value" id="val-${cat.id}">${v}</div>
+        </div>
+        <div class="cat-notes-label">Notes</div>
+        <textarea id="note-${cat.id}" placeholder="Strong/weak signs, observations..." onchange="onNote(this,'${cat.id}')">${n}</textarea>
+      </div>`;
+  }).join('');
+  updateTotals();
+}
+
+function onSlider(el,catId,max) {
+  const v=parseInt(el.value);
+  setLocal(currentJudge,currentTeam,catId,'score',v);
+  document.getElementById('val-'+catId).textContent=v;
+  document.getElementById('bar-'+catId).style.width=(v/max*100)+'%';
+  updateTotals();buildTabs();buildLeaderboard();
+  scheduleSave(currentJudge,currentTeam,catId);
+}
+function onNote(el,catId) {
+  setLocal(currentJudge,currentTeam,catId,'notes',el.value);
+  scheduleSave(currentJudge,currentTeam,catId);
+}
+function updateTotals() {
+  const total=teamTotal(currentJudge,currentTeam);
+  document.getElementById('total-display').innerHTML=`${total} <span>/ 100</span>`;
+  document.getElementById('team-name-display').textContent=TEAMS.find(t=>t.id===currentTeam).name+' — Scoring as '+currentJudge;
+  document.getElementById('total-pct').textContent=total+'%';
+  document.getElementById('total-bar').style.width=total+'%';
+  const g=grade(total),gl=document.getElementById('grade-letter');
+  gl.textContent=total>0?g.l:'—';gl.style.color=g.c;
+}
+
+function buildLeaderboard() {
+  const ranked=TEAMS.map(t=>({...t,avg:avgTeamTotal(t.id)})).sort((a,b)=>b.avg-a.avg);
+  const medals=['🥇','🥈','🥉','4th'];
+  document.getElementById('leaderboard').innerHTML=`
+    <div class="lb-row header">
+      <div>#</div><div>Team</div>
+      ${JUDGES.map(j=>`<div style="text-align:center">${j}</div>`).join('')}
+      <div style="text-align:center">Avg</div><div style="text-align:center">%</div>
+    </div>
+    ${ranked.map((t,i)=>`
+      <div class="lb-row">
+        <div class="lb-rank">${medals[i]}</div>
+        <div class="lb-team">${t.name}</div>
+        ${JUDGES.map(j=>`<div class="lb-judge-score">${teamTotal(j,t.id)||'—'}</div>`).join('')}
+        <div class="lb-avg">${t.avg||'—'}</div>
+        <div class="lb-pct">${t.avg>0?t.avg+'%':'—'}</div>
+      </div>`).join('')}`;
+}
+
+function toggleResults() {
+  const s=document.getElementById('results-section');
+  s.classList.toggle('show');
+  if(s.classList.contains('show')){buildResults();s.scrollIntoView({behavior:'smooth'});}
+}
+function buildResults() {
+  const ranked=TEAMS.map(t=>({...t,avg:avgTeamTotal(t.id)})).sort((a,b)=>b.avg-a.avg);
+  document.getElementById('results-content').innerHTML=`
+    <table class="results-table">
+      <thead><tr>
+        <th>Team</th>
+        ${CATEGORIES.map(c=>`<th>${c.title.split(' ').slice(0,2).join(' ')}<br><span style="opacity:0.6">/${c.max}</span></th>`).join('')}
+        <th>Total</th>
+      </tr></thead>
+      <tbody>${ranked.map((t,i)=>`
+        <tr>
+          <td>${i===0?'🏆 ':''}${t.name}</td>
+          ${CATEGORIES.map(c=>{
+            const js=JUDGES.filter(j=>getScore(j,t.id,c.id)>0);
+            const avg=js.length?Math.round(js.reduce((s,j)=>s+getScore(j,t.id,c.id),0)/js.length):0;
+            return `<td style="color:#0098c8;font-weight:700">${avg||'—'}</td>`;
+          }).join('')}
+          <td style="font-size:20px;font-weight:800;color:#005197">${t.avg||'—'}</td>
+        </tr>`).join('')}
+      </tbody>
+    </table>`;
+}
+
+function switchTeam(id){currentTeam=id;buildTabs();buildScorecard();}
+function setJudge(btn,name){
+  document.querySelectorAll('.judge-btn').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');currentJudge=name;
+  buildTabs();buildScorecard();buildLeaderboard();
+}
+
+function subscribeRealtime() {
+  db.channel('qbr_realtime')
+    .on('postgres_changes',{event:'*',schema:'public',table:'qbr_scores'},payload=>{
+      const r=payload.new||payload.old;if(!r)return;
+      setLocal(r.judge,r.team,r.category,'score',r.score||0);
+      setLocal(r.judge,r.team,r.category,'notes',r.notes||'');
+      if(r.judge===currentJudge&&r.team===currentTeam) buildScorecard();
+      buildTabs();buildLeaderboard();
+    })
+    .subscribe(status=>{
+      if(status==='SUBSCRIBED') setSyncStatus('live');
+      if(status==='CLOSED'||status==='CHANNEL_ERROR') setSyncStatus('offline');
+    });
+}
+
+(async()=>{
+  await loadAllScores();
+  document.getElementById('loading').classList.add('hidden');
+  buildTabs();buildScorecard();buildLeaderboard();
+  subscribeRealtime();
+})();
+</script>
+</body>
+</html>
